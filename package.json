@@ -1,0 +1,11 @@
+{
+  "name": "safety-bob",
+  "version": "1.0.0",
+  "description": "OSHA 1926 voice assistant powered by ElevenLabs Conversational AI",
+  "scripts": {
+    "dev": "npx serve public -p 3000",
+    "start": "npx serve public"
+  },
+  "keywords": ["osha", "1926", "construction", "safety", "voice-ai", "elevenlabs"],
+  "license": "MIT"
+}

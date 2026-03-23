@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safety Bob — OSHA 1926 Voice Assistant</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --accent: #f59e0b;
+      --accent-dim: #b45309;
+      --danger: #ef4444;
+      --text: #e5e7eb;
+      --text-dim: #9ca3af;
+      --radius: 12px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface2);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700; color: #000;
+    }
+    .logo h1 { font-size: 20px; font-weight: 700; }
+    .logo span { color: var(--accent); }
+    .header-badge {
+      font-size: 11px;
+      background: var(--accent-dim);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    /* MAIN LAYOUT */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      gap: 32px;
+    }
+
+    /* CONFIG PANEL */
+    .config-panel {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 700px;
+      width: 100%;
+    }
+    .config-group {
+      flex: 1;
+      min-width: 200px;
+    }
+    .config-group label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .config-group select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid #374151;
+      border-radius: var(--radius);
+      font-size: 14px;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%239ca3af'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    .config-group select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* AGENT CIRCLE */
+    .agent-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .agent-circle {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--surface2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      position: relative;
+      cursor: pointer;
+    }
+    .agent-circle.listening {
+      border-color: var(--accent);
+      box-shadow: 0 0 40px rgba(245, 158, 11, 0.2);
+    }
+    .agent-circle.speaking {
+      border-color: #10b981;
+      box-shadow: 0 0 40px rgba(16, 185, 129, 0.2);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .agent-avatar {
+      font-size: 64px;
+      line-height: 1;
+    }
+    .agent-name {
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .agent-status {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    /* CONTROLS */
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-primary:hover { background: #fbbf24; }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-danger:hover { background: #dc2626; }
+
+    /* TRANSCRIPT */
+    .transcript-area {
+      width: 100%;
+      max-width: 700px;
+    }
+    .transcript-header {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .transcript {
+      background: var(--surface);
+      border: 1px solid var(--surface2);
+      border-radius: var(--radius);
+      padding: 16px;
+      min-height: 120px;
+      max-height: 300px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .transcript .msg {
+      margin-bottom: 8px;
+      padding: 6px 0;
+    }
+    .msg-user { color: var(--accent); }
+    .msg-agent { color: #60a5fa; }
+    .msg-label {
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+    .msg-text { color: var(--text); }
+
+    /* SETUP MODAL */
+    .setup-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100;
+    }
+    .setup-overlay.hidden { display: none; }
+    .setup-box {
+      background: var(--surface);
+      border: 1px solid var(--surface2);
+      border-radius: var(--radius);
+      padding: 32px;
+      max-width: 480px;
+      width: 90%;
+    }
+    .setup-box h2 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+    .setup-box p {
+      font-size: 13px;
+      color: var(--text-dim);
+      margin-bottom: 20px;
+    }
+    .setup-box input {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid #374151;
+      border-radius: var(--radius);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .setup-box input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* FOOTER */
+    footer {
+      text-align: center;
+      padding: 12px;
+      font-size: 11px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--surface2);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 600px) {
+      .config-panel { flex-direction: column; }
+      .agent-circle { width: 160px; height: 160px; }
+      .agent-avatar { font-size: 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SETUP MODAL -->
+  <div id="setupOverlay" class="setup-overlay">
+    <div class="setup-box">
+      <h2>Safety Bob Setup</h2>
+      <p>Enter your ElevenLabs Agent ID to get started. Create an agent at <a href="https://elevenlabs.io/app/conversational-ai" target="_blank" style="color:var(--accent)">elevenlabs.io</a> with OSHA 1926 knowledge base attached.</p>
+      <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);font-weight:600;display:block;margin-bottom:6px;">Agent ID</label>
+      <input type="text" id="agentIdInput" placeholder="e.g. abc123def456..." />
+      <label style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);font-weight:600;display:block;margin-bottom:6px;">Signed URL Endpoint (optional)</label>
+      <input type="text" id="signedUrlInput" placeholder="https://your-backend.com/api/signed-url" />
+      <p style="font-size:11px;margin-top:-8px;">Use a signed URL endpoint to keep your API key server-side. If blank, agent ID is used directly (public agents only).</p>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveSetup()">Save & Continue</button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">SB</div>
+      <h1>Safety <span>Bob</span></h1>
+    </div>
+    <div class="header-badge">OSHA 1926</div>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+    <!-- CONFIG -->
+    <div class="config-panel">
+      <div class="config-group">
+        <label>Character</label>
+        <select id="characterSelect" onchange="onCharacterChange()">
+          <option value="hardhat" data-avatar="&#x1F477;" data-name="Safety Bob">Safety Bob (Default)</option>
+          <option value="engineer" data-avatar="&#x1F469;&#x200D;&#x1F527;" data-name="Engineer Eva">Engineer Eva</option>
+          <option value="inspector" data-avatar="&#x1F575;" data-name="Inspector Mike">Inspector Mike</option>
+          <option value="foreman" data-avatar="&#x1F468;&#x200D;&#x1F3ED;" data-name="Foreman Frank">Foreman Frank</option>
+        </select>
+      </div>
+      <div class="config-group">
+        <label>Language</label>
+        <select id="languageSelect">
+          <option value="en">English</option>
+          <option value="es">Spanish / Espanol</option>
+          <option value="fr">French / Francais</option>
+          <option value="pt">Portuguese / Portugues</option>
+          <option value="zh">Chinese / Mandarin</option>
+          <option value="hi">Hindi</option>
+          <option value="ar">Arabic</option>
+          <option value="de">German / Deutsch</option>
+        </select>
+      </div>
+      <div class="config-group">
+        <label>OSHA Subpart</label>
+        <select id="subpartSelect">
+          <option value="all">All Subparts</option>
+          <option value="C">C — General Safety & Health</option>
+          <option value="D">D — Occupational Health & Environmental</option>
+          <option value="E">E — Personal Protective Equipment</option>
+          <option value="F">F — Fire Protection</option>
+          <option value="H">H — Materials Handling</option>
+          <option value="J">J — Welding & Cutting</option>
+          <option value="K">K — Electrical</option>
+          <option value="L">L — Scaffolds</option>
+          <option value="M">M — Fall Protection</option>
+          <option value="N">N — Cranes & Derricks</option>
+          <option value="O">O — Motor Vehicles</option>
+          <option value="P">P — Excavations</option>
+          <option value="Q">Q — Concrete & Masonry</option>
+          <option value="R">R — Steel Erection</option>
+          <option value="S">S — Tunnels & Shafts</option>
+          <option value="T">T — Demolition</option>
+          <option value="U">U — Blasting</option>
+          <option value="V">V — Power Transmission</option>
+          <option value="W">W — Rollover Protection</option>
+          <option value="X">X — Stairways & Ladders</option>
+          <option value="Z">Z — Toxic Substances</option>
+          <option value="AA">AA — Confined Spaces</option>
+          <option value="CC">CC — Cranes in Construction</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- AGENT DISPLAY -->
+    <div class="agent-area">
+      <div class="agent-circle" id="agentCircle" onclick="toggleConversation()">
+        <div class="agent-avatar" id="agentAvatar">&#x1F477;</div>
+        <div class="agent-name" id="agentNameLabel">Safety Bob</div>
+        <div class="agent-status" id="agentStatus">Tap to start</div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" id="startBtn" onclick="startConversation()">Start Conversation</button>
+        <button class="btn btn-danger" id="stopBtn" onclick="stopConversation()" style="display:none;">End</button>
+      </div>
+    </div>
+
+    <!-- TRANSCRIPT -->
+    <div class="transcript-area">
+      <div class="transcript-header">Live Transcript</div>
+      <div class="transcript" id="transcript">
+        <div class="msg" style="color:var(--text-dim);font-style:italic;">
+          Conversation transcript will appear here...
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Safety Bob v1.0 &mdash; OSHA 29 CFR 1926 Construction Standards &mdash; Not a substitute for official OSHA guidance
+  </footer>
+
+  <!-- ElevenLabs SDK -->
+  <script src="https://unpkg.com/@elevenlabs/convai-widget-embed@latest/dist/index.js" async type="text/javascript"></script>
+
+  <script>
+    // ─── State ───
+    let conversation = null;
+    let config = {
+      agentId: localStorage.getItem('sb_agentId') || '',
+      signedUrl: localStorage.getItem('sb_signedUrl') || ''
+    };
+
+    // ─── Characters with optional voice overrides ───
+    // Map character keys to ElevenLabs voice IDs.
+    // You can set these to actual ElevenLabs voice IDs from your account.
+    const CHARACTERS = {
+      hardhat:   { name: 'Safety Bob',     avatar: '\u{1F477}', voiceId: null },
+      engineer:  { name: 'Engineer Eva',   avatar: '\u{1F469}\u{200D}\u{1F527}', voiceId: null },
+      inspector: { name: 'Inspector Mike', avatar: '\u{1F575}', voiceId: null },
+      foreman:   { name: 'Foreman Frank',  avatar: '\u{1F468}\u{200D}\u{1F3ED}', voiceId: null }
+    };
+
+    // ─── Language prompt prefixes ───
+    const LANG_PROMPTS = {
+      en: 'Respond in English.',
+      es: 'Respond in Spanish (Espanol).',
+      fr: 'Respond in French (Francais).',
+      pt: 'Respond in Portuguese (Portugues).',
+      zh: 'Respond in Mandarin Chinese.',
+      hi: 'Respond in Hindi.',
+      ar: 'Respond in Arabic.',
+      de: 'Respond in German (Deutsch).'
+    };
+
+    // ─── Subpart context ───
+    const SUBPART_CONTEXT = {
+      all: 'Answer questions about any OSHA 29 CFR 1926 subpart.',
+      C: 'Focus on OSHA 1926 Subpart C: General Safety and Health Provisions.',
+      D: 'Focus on OSHA 1926 Subpart D: Occupational Health and Environmental Controls.',
+      E: 'Focus on OSHA 1926 Subpart E: Personal Protective and Life Saving Equipment.',
+      F: 'Focus on OSHA 1926 Subpart F: Fire Protection and Prevention.',
+      H: 'Focus on OSHA 1926 Subpart H: Materials Handling, Storage, Use, and Disposal.',
+      J: 'Focus on OSHA 1926 Subpart J: Welding and Cutting.',
+      K: 'Focus on OSHA 1926 Subpart K: Electrical.',
+      L: 'Focus on OSHA 1926 Subpart L: Scaffolds.',
+      M: 'Focus on OSHA 1926 Subpart M: Fall Protection.',
+      N: 'Focus on OSHA 1926 Subpart N: Cranes, Derricks, Hoists, Elevators, and Conveyors.',
+      O: 'Focus on OSHA 1926 Subpart O: Motor Vehicles, Mechanized Equipment, and Marine Operations.',
+      P: 'Focus on OSHA 1926 Subpart P: Excavations.',
+      Q: 'Focus on OSHA 1926 Subpart Q: Concrete and Masonry Construction.',
+      R: 'Focus on OSHA 1926 Subpart R: Steel Erection.',
+      S: 'Focus on OSHA 1926 Subpart S: Underground Construction, Caissons, Cofferdams, and Compressed Air.',
+      T: 'Focus on OSHA 1926 Subpart T: Demolition.',
+      U: 'Focus on OSHA 1926 Subpart U: Blasting and Use of Explosives.',
+      V: 'Focus on OSHA 1926 Subpart V: Power Transmission and Distribution.',
+      W: 'Focus on OSHA 1926 Subpart W: Rollover Protective Structures; Overhead Protection.',
+      X: 'Focus on OSHA 1926 Subpart X: Stairways and Ladders.',
+      Z: 'Focus on OSHA 1926 Subpart Z: Toxic and Hazardous Substances.',
+      AA: 'Focus on OSHA 1926 Subpart AA: Confined Spaces in Construction.',
+      CC: 'Focus on OSHA 1926 Subpart CC: Cranes and Derricks in Construction.'
+    };
+
+    // ─── Setup Modal ───
+    function checkSetup() {
+      if (!config.agentId) {
+        document.getElementById('setupOverlay').classList.remove('hidden');
+      } else {
+        document.getElementById('setupOverlay').classList.add('hidden');
+      }
+    }
+
+    function saveSetup() {
+      const agentId = document.getElementById('agentIdInput').value.trim();
+      const signedUrl = document.getElementById('signedUrlInput').value.trim();
+      if (!agentId) { alert('Agent ID is required.'); return; }
+      config.agentId = agentId;
+      config.signedUrl = signedUrl;
+      localStorage.setItem('sb_agentId', agentId);
+      localStorage.setItem('sb_signedUrl', signedUrl);
+      document.getElementById('setupOverlay').classList.add('hidden');
+    }
+
+    // ─── Character Switch ───
+    function onCharacterChange() {
+      const sel = document.getElementById('characterSelect');
+      const key = sel.value;
+      const char = CHARACTERS[key];
+      document.getElementById('agentAvatar').textContent = char.avatar;
+      document.getElementById('agentNameLabel').textContent = char.name;
+
+      // If conversation is active, notify user they need to restart
+      if (conversation) {
+        addTranscriptMsg('system', `Switching to ${char.name}. Restart the conversation to apply.`);
+      }
+    }
+
+    // ─── Build dynamic system prompt ───
+    function buildPrompt() {
+      const charKey = document.getElementById('characterSelect').value;
+      const lang = document.getElementById('languageSelect').value;
+      const subpart = document.getElementById('subpartSelect').value;
+      const char = CHARACTERS[charKey];
+
+      return [
+        `You are "${char.name}", a knowledgeable OSHA 1926 construction safety assistant.`,
+        `Your role is to answer questions about OSHA 29 CFR 1926 (Safety and Health Regulations for Construction).`,
+        `Always cite the specific OSHA standard number (e.g., 1926.501(b)(1)) when referencing a regulation.`,
+        `If you don't know an answer, say so and recommend consulting the official OSHA website or a qualified safety professional.`,
+        SUBPART_CONTEXT[subpart],
+        LANG_PROMPTS[lang],
+        `Keep answers clear, practical, and construction-worker friendly.`,
+        `Remind users this is educational guidance only — not a substitute for official OSHA compliance review.`
+      ].join(' ');
+    }
+
+    // ─── Transcript ───
+    function addTranscriptMsg(role, text) {
+      const t = document.getElementById('transcript');
+      // Clear placeholder
+      if (t.querySelector('.msg[style]')) t.innerHTML = '';
+
+      const div = document.createElement('div');
+      div.className = 'msg';
+      const labelClass = role === 'user' ? 'msg-user' : (role === 'agent' ? 'msg-agent' : '');
+      const labelText = role === 'user' ? 'You' : (role === 'agent' ? document.getElementById('agentNameLabel').textContent : 'System');
+      div.innerHTML = `<span class="msg-label ${labelClass}">${labelText}:</span><span class="msg-text">${escapeHtml(text)}</span>`;
+      t.appendChild(div);
+      t.scrollTop = t.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    // ─── Conversation Control ───
+    async function startConversation() {
+      if (!config.agentId) { checkSetup(); return; }
+
+      const startBtn = document.getElementById('startBtn');
+      const stopBtn = document.getElementById('stopBtn');
+      const circle = document.getElementById('agentCircle');
+      const status = document.getElementById('agentStatus');
+
+      startBtn.disabled = true;
+      status.textContent = 'Connecting...';
+
+      try {
+        // Request mic permission
+        await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        const charKey = document.getElementById('characterSelect').value;
+        const lang = document.getElementById('languageSelect').value;
+        const char = CHARACTERS[charKey];
+
+        // Build session config
+        const sessionConfig = {
+          agentId: config.agentId,
+          overrides: {
+            agent: {
+              prompt: {
+                prompt: buildPrompt()
+              },
+              language: lang
+            }
+          },
+          onConnect: () => {
+            status.textContent = 'Connected — speak now';
+            circle.classList.add('listening');
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-flex';
+            addTranscriptMsg('system', `Connected as ${char.name}. Ask any OSHA 1926 question.`);
+          },
+          onDisconnect: () => {
+            status.textContent = 'Tap to start';
+            circle.classList.remove('listening', 'speaking');
+            startBtn.style.display = 'inline-flex';
+            startBtn.disabled = false;
+            stopBtn.style.display = 'none';
+            addTranscriptMsg('system', 'Conversation ended.');
+            conversation = null;
+          },
+          onMessage: (message) => {
+            if (message.source === 'user' || message.role === 'user') {
+              addTranscriptMsg('user', message.message || message.text || '');
+            } else {
+              addTranscriptMsg('agent', message.message || message.text || '');
+            }
+          },
+          onError: (error) => {
+            console.error('ElevenLabs error:', error);
+            addTranscriptMsg('system', `Error: ${error.message || error}`);
+            status.textContent = 'Error — try again';
+            startBtn.style.display = 'inline-flex';
+            startBtn.disabled = false;
+            stopBtn.style.display = 'none';
+            circle.classList.remove('listening', 'speaking');
+          },
+          onStatusChange: (s) => {
+            if (s.status === 'speaking' || s === 'speaking') {
+              circle.classList.add('speaking');
+              circle.classList.remove('listening');
+            } else if (s.status === 'listening' || s === 'listening') {
+              circle.classList.add('listening');
+              circle.classList.remove('speaking');
+            }
+          }
+        };
+
+        // Add voice override if character has one
+        if (char.voiceId) {
+          sessionConfig.overrides.tts = { voiceId: char.voiceId };
+        }
+
+        // Use signed URL if configured
+        if (config.signedUrl) {
+          const resp = await fetch(config.signedUrl);
+          const data = await resp.json();
+          sessionConfig.signedUrl = data.signed_url || data.signedUrl;
+        }
+
+        // Start via the ElevenLabs Conversation class
+        if (typeof Conversation !== 'undefined') {
+          conversation = await Conversation.startSession(sessionConfig);
+        } else if (typeof ElevenLabsConvai !== 'undefined') {
+          conversation = await ElevenLabsConvai.startSession(sessionConfig);
+        } else {
+          // Fallback: try global
+          throw new Error('ElevenLabs SDK not loaded. Check your internet connection and refresh.');
+        }
+
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'Failed to connect';
+        startBtn.disabled = false;
+        addTranscriptMsg('system', `Failed: ${err.message}`);
+      }
+    }
+
+    function stopConversation() {
+      if (conversation) {
+        conversation.endSession();
+      }
+    }
+
+    function toggleConversation() {
+      if (conversation) {
+        stopConversation();
+      } else {
+        startConversation();
+      }
+    }
+
+    // ─── Init ───
+    checkSetup();
+    document.getElementById('agentIdInput').value = config.agentId;
+    document.getElementById('signedUrlInput').value = config.signedUrl;
+  </script>
+</body>
+</html>
